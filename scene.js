@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {sampleStory,sampleCarousel,ease} from './choreography.js?v=4';
+import {sampleStory,sampleCarousel,ease} from './choreography.js?v=5';
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,started=false,startAt=0,pausedAt=0,lastT=0;
 const gold=0xe6b660,cream=0xf5ead9,red=0xc42642;
@@ -68,7 +68,7 @@ function buildTree(){
 let santa,sleigh,sleighSanta,deer,snowFloor,snow,confetti,trail,warmSpot,rim,fill,treeLight,hemi,ambient,penguin,penguinLight,present,returnGift;
 const snowMats=[];
 let snowPositions,snowSpeeds,sparkPositions,trailPositions,trailCursor=0,frame=0;
-const photoCards=[];
+const photoCards=[],brawlers=[];
 
 function makePenguin(){
  const g=new THREE.Group(),black=material(0x263142,.7),white=material(0xf7f2e8,.9),orange=material(0xf3a455,.65);black.emissive=new THREE.Color(0x111925);black.emissiveIntensity=.35;white.emissive=new THREE.Color(0xa8b7c7);white.emissiveIntensity=.13;
@@ -89,7 +89,12 @@ function makePresent(parent=santa.board){
 
 function buildWorld(){scene=new THREE.Scene();scene.background=new THREE.Color(0x790b26);scene.fog=new THREE.FogExp2(0x5f1026,.024);camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,90);hemi=new THREE.HemisphereLight(0xffe4cf,0x432439,1.2);scene.add(hemi);fill=new THREE.DirectionalLight(0xffe7cd,2.3);fill.position.set(-4,9,7);fill.castShadow=true;fill.shadow.mapSize.set(1024,1024);fill.shadow.camera.left=-12;fill.shadow.camera.right=12;fill.shadow.camera.top=12;fill.shadow.camera.bottom=-12;fill.shadow.normalBias=.04;scene.add(fill);rim=new THREE.DirectionalLight(0xffcb73,2.4);rim.position.set(4,7,-7);scene.add(rim);ambient=new THREE.AmbientLight(0xb4c7ff,.22);scene.add(ambient);treeLight=new THREE.PointLight(0xffd18a,0,15,1.5);treeLight.position.set(0,3.6,-1);scene.add(treeLight);warmSpot=new THREE.SpotLight(0xffd3a0,0,35,.6,.85,1);warmSpot.position.set(0,10,7);warmSpot.castShadow=false;scene.add(warmSpot);scene.add(warmSpot.target);
  const geo=new THREE.PlaneGeometry(70,70,65,65);const pos=geo.attributes.position;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i);pos.setZ(i,.04*Math.sin(x*.8)*Math.cos(y*.65)+.035*Math.sin(x*1.9+y))}geo.computeVertexNormals();snowFloor=new THREE.Mesh(geo,material(0xf5e9e6,.95));snowMats.push(snowFloor.material);snowFloor.rotation.x=-Math.PI/2;snowFloor.receiveShadow=true;snowFloor.position.y=-.3;scene.add(snowFloor);for(let i=0;i<30;i++){const a=i*2.4,r=5+Math.random()*12;const mat=material(0xe8e4ef,.95);snowMats.push(mat);ball(scene,mat,Math.cos(a)*r,-.05,Math.sin(a)*r,.8+Math.random()*1.8,.15+Math.random()*.3,.7+Math.random())}
- buildTree();santa=makeSanta();scene.add(santa.g);warmSpot.target=santa.g;present=makePresent();returnGift=makePresent(scene);returnGift.g.visible=false;returnGift.g.position.set(0,1.1,2.5);returnGift.g.scale.setScalar(.75);penguin=makePenguin();penguinLight=new THREE.SpotLight(0xcbe4ff,0,5,.6,.9,1);scene.add(penguinLight);penguinLight.target=penguin.g;
+ buildTree();santa=makeSanta();scene.add(santa.g);warmSpot.target=santa.g;present=makePresent();returnGift=makePresent(scene);returnGift.g.visible=false;returnGift.g.position.set(0,1.1,2.5);returnGift.g.scale.setScalar(.75);penguin=makePenguin();
+ for(let i=0;i<5;i++){
+  const fighter=makePenguin();fighter.g.traverse(mesh=>{if(mesh.isMesh&&[0x263142,0xf7f2e8,0xf3a455].includes(mesh.material.color.getHex())){mesh.material.emissive.copy(mesh.material.color);mesh.material.emissiveIntensity=.3}});
+  fighter.spark=sprite(fighter.g,0xffdc93,0,1.5,0,.35);brawlers.push(fighter);
+ }
+ penguinLight=new THREE.SpotLight(0xcbe4ff,0,5,.6,.9,1);scene.add(penguinLight);penguinLight.target=penguin.g;
  sleigh=new THREE.Group();scene.add(sleigh);const sledMat=material(0xa72c49,.4,.15);rounded(sleigh,sledMat,1.85,.55,1.05,.12).position.set(-.6,.6,0);tube(sleigh,[[-1.6,.2,-.55],[-.9,.04,-.55],[.4,.12,-.55],[.65,.45,-.55]],.055,mats.gold);tube(sleigh,[[-1.6,.2,.55],[-.9,.04,.55],[.4,.12,.55],[.65,.45,.55]],.055,mats.gold);sleighSanta=makeSanta();sleighSanta.g.scale.setScalar(.55);sleighSanta.g.position.set(-.7,.7,0);sleigh.add(sleighSanta.g);deer=makeReindeer();deer.g.position.set(1.4,.1,0);sleigh.add(deer.g);tube(sleigh,[[0,1.3,.3],[.8,1.1,.32],[1.9,1.3,.3]],.018,mats.gold);
  const count=1000;snowPositions=new Float32Array(count*3);snowSpeeds=[];for(let i=0;i<count;i++){snowPositions[i*3]=(Math.random()-.5)*32;snowPositions[i*3+1]=Math.random()*18;snowPositions[i*3+2]=(Math.random()-.5)*32;snowSpeeds.push(.7+Math.random()*1.1)}const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(snowPositions,3));snow=new THREE.Points(sg,new THREE.PointsMaterial({color:0xfff9f1,map:snowTex,size:.17,transparent:true,opacity:0,depthWrite:false}));scene.add(snow);
  sparkPositions=new Float32Array(460*3);const colors=new Float32Array(460*3);for(let i=0;i<460;i++){sparkPositions[i*3]=(Math.random()-.5)*18;sparkPositions[i*3+1]=Math.random()*12;sparkPositions[i*3+2]=(Math.random()-.5)*15;const c=new THREE.Color(i%3?0xffd78d:0xdce9ff);colors.set([c.r,c.g,c.b],i*3)}const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.BufferAttribute(sparkPositions,3));cg.setAttribute('color',new THREE.BufferAttribute(colors,3));confetti=new THREE.Points(cg,new THREE.PointsMaterial({map:lampTex,size:.105,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));scene.add(confetti);
@@ -188,6 +193,16 @@ function update(t,dt){
  $('flash').classList.toggle('burst',carousel.flashStarted);$('ending').classList.toggle('visible',carousel.finished);
  confetti.material.opacity=.12*s.lights+.88*second;for(let i=0;i<460;i++){sparkPositions[i*3+1]-=dt*(.13+(i%5)*.05);sparkPositions[i*3]+=Math.sin(t+i)*dt*.04;if(sparkPositions[i*3+1]<0)sparkPositions[i*3+1]=11}confetti.geometry.attributes.position.needsUpdate=true;
  penguin.g.visible=t>=35;const walk=Math.max(0,t-35),px=Math.sin(walk*.22)*2.2,pz=3.6+Math.sin(walk*.44)*.4;penguin.g.position.set(px,.06+.025*Math.abs(Math.sin(walk*8)),pz);penguin.g.scale.setScalar(.85*ease(35,37,t));penguin.g.rotation.set(0,Math.cos(walk*.22)*.6,Math.sin(walk*8)*.045);penguin.feet.forEach((foot,i)=>{foot.position.y=.115+Math.max(0,Math.sin(walk*8+i*Math.PI))*.07;foot.rotation.x=Math.sin(walk*8+i*Math.PI)*.3});penguin.flippers.forEach((flipper,i)=>flipper.rotation.z=(i?1:-1)*(.35+.15*Math.sin(walk*6)));penguinLight.intensity=second*5;penguinLight.position.set(px,2.6,pz+1.4);
+ for(let i=0;i<brawlers.length;i++){
+  const fighter=brawlers[i],side=i%2===0?-1:1,phase=walk*5.5+i*.8,center=i<2?-1.25:i<4?1.25:0;
+  fighter.g.visible=t>=35;fighter.g.scale.setScalar((i===4?.43:.48)*ease(35,37,t));
+  fighter.g.position.set(center+(i===4?Math.sin(walk*1.2)*.25:side*(.24+.1*Math.cos(phase))),.06+.09*Math.abs(Math.sin(phase)),1.5+(i===4?.2:.06*Math.sin(phase)));
+  fighter.g.rotation.set(.13*Math.sin(phase),i===4?Math.sin(walk)*.6:-side*.6,side*.17*Math.sin(phase));
+  fighter.flippers.forEach((wing,j)=>wing.rotation.z=(j?1:-1)*(.7+.65*Math.sin(phase+j*Math.PI)));
+  fighter.feet.forEach((foot,j)=>{foot.rotation.x=.65*Math.sin(phase+j*Math.PI);foot.position.y=.115+Math.max(0,Math.sin(phase+j*Math.PI))*.1});
+  fighter.spark.material.opacity=Math.max(0,Math.sin(phase))*.8;fighter.spark.position.x=Math.sin(phase)*.2;
+ }
+
  $('greeting').classList.toggle('visible',s.title>.7&&!carousel.finished);$('replay').classList.toggle('visible',t>39);$('footnote').classList.toggle('hidden',started);$('photo-counter').classList.toggle('visible',t>=37&&t<carousel.end);if(t>=37)$('photo-counter').textContent=`Kỷ niệm ${frontIndex+1} / ${photoCards.length}`;
  const portrait=camera.aspect<.8,from=new THREE.Vector3(0,portrait?4:3.8,portrait?19:15.5),firstEnd=new THREE.Vector3(0,2.9,portrait?14:12.8),ringCam=new THREE.Vector3(0,3.5,13.5);camera.position.copy(from.lerp(firstEnd,ease(24,29,t)).lerp(ringCam,second));camera.lookAt(0,THREE.MathUtils.lerp(3.25,3.05,ease(24,29,t)),THREE.MathUtils.lerp(-1.8,0,second));
 }
