@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {sampleStory,sampleCarousel,ease} from './choreography.js?v=2';
+import {sampleStory,sampleCarousel,ease} from './choreography.js?v=3';
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,started=false,startAt=0,pausedAt=0,lastT=0;
 const gold=0xe6b660,cream=0xf5ead9,red=0xc42642;
@@ -99,14 +99,26 @@ async function loadPhoto(url,rotate=false){const img=new Image();img.decoding='a
 function photoFrame(photo,width){const h=width/photo.aspect,g=new THREE.Group();const frame=rounded(g,new THREE.MeshBasicMaterial({color:0xba914e}),width+.15,h+.15,.085,.035);const backing=box(g,mats.trim,0,0,.05,width+.075,h+.075,.025);const image=new THREE.Mesh(new THREE.PlaneGeometry(width,h),new THREE.MeshBasicMaterial({map:photo.tex,toneMapped:false}));image.position.z=.069;g.add(image);g.userData.aspect=photo.aspect;return g}
 // Play only the audio extracted from the user's video; the video itself is never loaded.
 class ChristmasAudio{
- constructor(){this.track=$('music');this.track.loop=true;this.track.preload='auto';this.track.volume=.8;this.muted=false;this.ctx=null;this.track.addEventListener('error',()=>{$('load-status').textContent='Nhạc chưa tải được · Bạn thử tải lại trang nhé.'})}
- async start(){this.track.currentTime=0;this.track.muted=this.muted;await this.track.play();this.applyMute()}
- applyMute(){this.track.muted=this.muted;$('sound').setAttribute('aria-pressed',String(!this.track.paused&&!this.muted));$('sound').setAttribute('aria-label',this.muted?'Bật âm thanh Giáng sinh':'Tắt âm thanh Giáng sinh');$('sound').textContent=this.muted?'♪':'♫'}
- async toggle(){if(this.track.paused){this.muted=false;await this.track.play()}else this.muted=!this.muted;this.applyMute()}
+ constructor(){this.track=$('music');this.track.loop=true;this.track.preload='auto';this.track.volume=.8;this.muted=false;this.autoplayPending=true;
+  this.track.addEventListener('play',()=>{this.autoplayPending=false;this.applyMute()});this.track.addEventListener('pause',()=>this.applyMute());
+  this.track.addEventListener('error',()=>{$('load-status').textContent='Nhạc chưa tải được · Bạn thử tải lại trang nhé.'});
+ }
+ async start(){this.track.muted=this.muted;await this.track.play();this.autoplayPending=false;this.applyMute()}
+ async tryAutoplay(){if(!this.autoplayPending||this.muted)return;try{await this.start()}catch{this.applyMute();$('footnote').textContent='CHẠM MỘT LẦN ĐỂ NGHE NHẠC GIÁNG SINH'}}
+ applyMute(){this.track.muted=this.muted;const playing=!this.track.paused&&!this.muted;$('sound').setAttribute('aria-pressed',String(playing));$('sound').setAttribute('aria-label',playing?'Tắt âm thanh Giáng sinh':'Bật âm thanh Giáng sinh');$('sound').textContent=playing?'♫':'♪'}
+ async toggle(){this.autoplayPending=false;if(this.track.paused){this.muted=false;await this.track.play()}else this.muted=!this.muted;this.applyMute()}
  pause(){this.track.pause()}
  resume(){if(!this.muted)this.track.play().catch(()=>{})}
 }
+
 const audio=new ChristmasAudio();
+// Browsers may require a real tap before allowing audible autoplay.
+audio.tryAutoplay();
+const unlockMusic=event=>{if(!event.target.closest?.('#sound'))audio.tryAutoplay()};
+document.addEventListener('pointerdown',unlockMusic,{capture:true});
+document.addEventListener('click',unlockMusic,{capture:true});
+document.addEventListener('keydown',unlockMusic,{capture:true});
+
 
 function update(t,dt){
  const s=sampleStory(t),second=ease(32,37,t),dark=s.night;
@@ -154,6 +166,6 @@ try{
  for(const photo of photos){const width=photo.aspect>=1?3.25:Math.min(2.4,3.2*photo.aspect);const card=photoFrame(photo,width);card.visible=false;
   const glitterPositions=[],glitterColors=[];for(let k=0;k<110;k++){const angle=k/110*Math.PI*2,rr=1+Math.random()*.2;glitterPositions.push(Math.cos(angle)*(width*.5+.18)*rr,Math.sin(angle)*(width/photo.aspect*.5+.18)*rr,.15+Math.random()*.15);const color=new THREE.Color(k%3?0xffd184:0xe8f0ff);glitterColors.push(color.r,color.g,color.b)}
   const glitterGeo=new THREE.BufferGeometry();glitterGeo.setAttribute('position',new THREE.Float32BufferAttribute(glitterPositions,3));glitterGeo.setAttribute('color',new THREE.Float32BufferAttribute(glitterColors,3));const glitter=new THREE.Points(glitterGeo,new THREE.PointsMaterial({map:lampTex,size:.06,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));card.add(glitter);card.userData.glitter=glitter;photoCards.push(card);scene.add(card)}
- $('start').disabled=false;$('load-status').textContent='Ảnh đã sẵn sàng · Chạm để bật âm thanh';requestAnimationFrame(animate);
+ $('start').disabled=false;$('load-status').textContent='Ảnh đã sẵn sàng · Nhạc có thể bật/tắt bằng nút ♪';requestAnimationFrame(animate);
 }catch(error){console.error(error);$('load-status').textContent='Chưa tải được cảnh. Bạn thử tải lại trang nhé.';$('fallback').hidden=false}
 
