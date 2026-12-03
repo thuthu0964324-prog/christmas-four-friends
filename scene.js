@@ -1,5 +1,6 @@
 import * as THREE from './three.module.min.js';
-import {sampleStory,sampleCarousel,ease} from './choreography.js?v=5';
+import {sampleStory,sampleCarousel,centeredZoom,ease} from './choreography.js?v=6';
+import {createSeamlessLoop} from './audio-loop.js?v=6';
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,started=false,startAt=0,pausedAt=0,lastT=0;
 const gold=0xe6b660,cream=0xf5ead9,red=0xc42642;
@@ -134,16 +135,39 @@ function drawSnow(time){
 }
 // Play only the audio extracted from the user's video; the video itself is never loaded.
 class ChristmasAudio{
- constructor(){this.track=$('music');this.track.loop=true;this.track.preload='auto';this.track.volume=.8;this.muted=false;this.autoplayPending=true;
-  this.track.addEventListener('play',()=>{this.autoplayPending=false;this.applyMute()});this.track.addEventListener('pause',()=>this.applyMute());
-  this.track.addEventListener('error',()=>{$('load-status').textContent='Nhạc chưa tải được · Bạn thử tải lại trang nhé.'});
+ constructor(){
+  this.track=$('music');this.track.loop=true;this.track.preload='none';this.track.volume=.75;this.muted=false;this.autoplayPending=true;this.source=null;this.fallback=false;
+  const Context=window.AudioContext||window.webkitAudioContext;
+  try{this.ctx=Context?new Context():null}catch{this.ctx=null}
+  if(this.ctx){this.gain=this.ctx.createGain();this.gain.gain.value=.75;this.gain.connect(this.ctx.destination);this.ctx.onstatechange=()=>this.applyMute();this.ready=this.prepare().catch(()=>null)}else this.ready=Promise.resolve(null);
+  this.track.addEventListener('play',()=>{if(this.fallback||!this.ctx){this.autoplayPending=false;this.applyMute()}});this.track.addEventListener('pause',()=>this.applyMute());
  }
- async start(){this.track.muted=this.muted;await this.track.play();this.autoplayPending=false;this.applyMute()}
+ async prepare(){
+  const response=await fetch(this.track.src);if(!response.ok)throw new Error('Music unavailable');
+  const decoded=await this.ctx.decodeAudioData(await response.arrayBuffer());const loop=createSeamlessLoop(this.ctx,decoded);this.buffer=loop.buffer;this.entryOffset=loop.entryOffset;return this.buffer;
+ }
+ get playing(){return this.fallback||!this.ctx?!this.track.paused:!!this.source&&this.ctx.state==='running'}
+ async start(){
+  if(!this.ctx||this.fallback){this.fallback=true;this.track.muted=this.muted;await this.track.play()}
+  else{
+   // Resume synchronously from the tap, before waiting for the download to finish.
+   const resumed=this.ctx.state==='running'?Promise.resolve():this.ctx.resume();
+   if(this.ctx.state!=='running')$('footnote').textContent='CHẠM MỘT LẦN ĐỂ NGHE NHẠC GIÁNG SINH';
+   const [buffer]=await Promise.all([this.ready,resumed]);
+   if(!buffer){this.fallback=true;this.track.muted=this.muted;await this.track.play()}
+   else if(!this.source){this.source=this.ctx.createBufferSource();this.source.buffer=buffer;this.source.loop=true;this.source.connect(this.gain);this.source.start(0,this.entryOffset)}
+  }
+  this.autoplayPending=false;this.applyMute();
+ }
  async tryAutoplay(){if(!this.autoplayPending||this.muted)return;try{await this.start()}catch{this.applyMute();$('footnote').textContent='CHẠM MỘT LẦN ĐỂ NGHE NHẠC GIÁNG SINH'}}
- applyMute(){this.track.muted=this.muted;const playing=!this.track.paused&&!this.muted;$('sound').setAttribute('aria-pressed',String(playing));$('sound').setAttribute('aria-label',playing?'Tắt âm thanh Giáng sinh':'Bật âm thanh Giáng sinh');$('sound').textContent=playing?'♫':'♪'}
- async toggle(){this.autoplayPending=false;if(this.track.paused){this.muted=false;await this.track.play()}else this.muted=!this.muted;this.applyMute()}
- pause(){this.track.pause()}
- resume(){if(!this.muted)this.track.play().catch(()=>{})}
+ applyMute(){
+  this.track.muted=this.muted;if(this.gain)this.gain.gain.setTargetAtTime(this.muted?0:.75,this.ctx.currentTime,.04);
+  const playing=this.playing&&!this.muted;$('sound').setAttribute('aria-pressed',String(playing));$('sound').setAttribute('aria-label',playing?'Tắt âm thanh Giáng sinh':'Bật âm thanh Giáng sinh');$('sound').textContent=playing?'♫':'♪';
+  this.track.dataset.playback=playing?'playing':this.muted?'muted':'paused';this.track.dataset.engine=this.fallback||!this.ctx?'media-element':'web-audio';if(this.buffer)this.track.dataset.loopSeconds=this.buffer.duration.toFixed(3);
+ }
+ async toggle(){this.autoplayPending=false;if(!this.playing){this.muted=false;await this.start()}else{this.muted=!this.muted;this.applyMute()}}
+ pause(){if(this.fallback||!this.ctx)this.track.pause();else this.ctx.suspend().catch(()=>{})}
+ resume(){if(!this.muted)this.start().catch(()=>{})}
 }
 
 const audio=new ChristmasAudio();
@@ -184,7 +208,7 @@ function update(t,dt){
   card.visible=t>=32&&Math.abs(relative)<3.55&&gather<1;
   card.position.set(THREE.MathUtils.lerp(0,Math.sin(a)*radius,fan),THREE.MathUtils.lerp(1.9,3.3+Math.sin(a)*.22,fan),THREE.MathUtils.lerp(6.1,-1.5+Math.cos(a)*radius,fan));
   card.position.lerp(new THREE.Vector3(0,1.55,2.5),gather);card.lookAt(camera.position);card.rotation.z=gather*Math.sin(i*2.4)*1.8;
-  card.scale.setScalar(Math.max(.001,fan*(.5+.5*(depth+1)/2)*(1-gather)));
+  card.scale.setScalar(Math.max(.001,fan*(.5+.5*(depth+1)/2)*centeredZoom(relative)*(1-gather)));
   card.userData.glitter.material.opacity=fan*(.35+.65*(depth+1)/2)*(1-gather);
   card.userData.glitter.rotation.z=.06*Math.sin(t*.7+i);card.userData.glitter.material.size=.085+.055*(.5+.5*Math.sin(t*3+i));
  }

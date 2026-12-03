@@ -21,3 +21,8 @@ export function sampleCarousel(t,count=7){
   gather:ease(end,end+3.5,t),close:ease(end+3.5,end+4.3,t),box:ease(end-.8,end+.6,t),
   flash,flashStarted:t>=flashStart,finished:t>=flashStart+flashDuration};
 }
+
+export function centeredZoom(relative){
+ const focus=Math.max(0,1-Math.abs(relative));
+ return 1+.18*focus*focus*(3-2*focus);
+}
