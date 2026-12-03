@@ -11,8 +11,13 @@ export function sampleStory(t){
 }
 
 
-// Each memory occupies a five-second slot, with a gentle transition at its end.
+// Each memory gets a five-second slot; the album finishes after its last item.
 export function sampleCarousel(t,count=7){
- const elapsed=Math.max(0,t-37),slot=Math.floor(elapsed/5),turns=slot+ease(3.6,5,elapsed%5);
- return {turns,frontIndex:Math.round(turns)%count};
+ const elapsed=Math.max(0,t-37),slot=Math.min(count-1,Math.floor(elapsed/5));
+ const turns=slot+(slot<count-1?ease(3.6,5,elapsed%5):0);
+ const end=37+count*5,flashStart=end+4.4,flashDuration=.28;
+ const flash=t>=flashStart&&t<flashStart+flashDuration?Math.sin((t-flashStart)/flashDuration*Math.PI)*.92:0;
+ return {turns,activeIndex:slot,frontIndex:Math.min(count-1,Math.round(turns)),end,
+  gather:ease(end,end+3.5,t),close:ease(end+3.5,end+4.3,t),box:ease(end-.8,end+.6,t),
+  flash,flashStarted:t>=flashStart,finished:t>=flashStart+flashDuration};
 }
