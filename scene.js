@@ -1,5 +1,5 @@
 import * as THREE from './three.module.min.js';
-import {sampleStory,sampleCarousel,centeredZoom,ease} from './choreography.js?v=6';
+import {sampleStory,sampleCarousel,centeredZoom,ease} from './choreography.js?v=7';
 import {createSeamlessLoop} from './audio-loop.js?v=6';
 const $=id=>document.getElementById(id);
 let renderer,scene,camera,started=false,startAt=0,pausedAt=0,lastT=0;
@@ -69,7 +69,7 @@ function buildTree(){
 let santa,sleigh,sleighSanta,deer,snowFloor,snow,confetti,trail,warmSpot,rim,fill,treeLight,hemi,ambient,penguin,penguinLight,present,returnGift;
 const snowMats=[];
 let snowPositions,snowSpeeds,sparkPositions,trailPositions,trailCursor=0,frame=0;
-const photoCards=[],brawlers=[];
+const photoCards=[],brawlers=[],memoryDurations=[];
 
 function makePenguin(){
  const g=new THREE.Group(),black=material(0x263142,.7),white=material(0xf7f2e8,.9),orange=material(0xf3a455,.65);black.emissive=new THREE.Color(0x111925);black.emissiveIntensity=.35;white.emissive=new THREE.Color(0xa8b7c7);white.emissiveIntensity=.13;
@@ -106,7 +106,7 @@ function photoFrame(photo,width){const h=width/photo.aspect,g=new THREE.Group();
 async function loadMemory(item){
  const photo=await loadPhoto(item.poster||item.src,!!item.rotate);
  if(item.type==='video'){
-  const video=document.createElement('video');video.src=item.src;video.muted=true;video.defaultMuted=true;video.playsInline=true;video.setAttribute('playsinline','');video.preload='none';video.loop=false;video.hidden=true;video.dataset.memoryVideo='true';document.body.appendChild(video);
+  const video=document.createElement('video');video.src=item.src+'?v=7';video.muted=true;video.defaultMuted=true;video.playsInline=true;video.setAttribute('playsinline','');video.preload='none';video.loop=false;video.hidden=true;video.dataset.memoryVideo='true';document.body.appendChild(video);
   const texture=new THREE.VideoTexture(video);texture.colorSpace=THREE.SRGBColorSpace;
   photo.video=video;photo.videoTexture=texture;
  }
@@ -199,7 +199,7 @@ function update(t,dt){
  if(t>=10.5&&t<22.5&&frame%2===0){trailPositions[trailCursor*3]=s.x+(Math.random()-.5)*.25;trailPositions[trailCursor*3+1]=s.y+1;trailPositions[trailCursor*3+2]=s.z;trailCursor=(trailCursor+1)%170;trail.geometry.attributes.position.needsUpdate=true}trail.material.opacity=1-ease(22.5,25,t);
  snow.material.opacity=started?.58:0;snow.material.size=.22;
  for(let i=0;i<snowSpeeds.length;i++){snowPositions[i*3+1]-=dt*snowSpeeds[i];snowPositions[i*3]+=Math.sin(t*.35+i)*dt*.07;if(snowPositions[i*3+1]<.06)snowPositions[i*3+1]=16}snow.geometry.attributes.position.needsUpdate=true;
- const fan=ease(32,37,t),carousel=sampleCarousel(t,photoCards.length),turns=carousel.turns,frontIndex=carousel.frontIndex;
+ const fan=ease(32,37,t),carousel=sampleCarousel(t,memoryDurations),turns=carousel.turns,frontIndex=carousel.frontIndex;
  updateMemoryPlayback(carousel.activeIndex,t>=37&&t<carousel.end);
  for(let i=0;i<photoCards.length;i++){
   const card=photoCards[i];let relative=i-turns;relative-=Math.round(relative/photoCards.length)*photoCards.length;
@@ -243,7 +243,7 @@ try{
 
  for(const photo of photos){const width=photo.aspect>=1?3.25:Math.min(2.4,3.2*photo.aspect);const card=photoFrame(photo,width);card.visible=false;
   const glitterPositions=[],glitterColors=[];for(let k=0;k<110;k++){const angle=k/110*Math.PI*2,rr=1+Math.random()*.2;glitterPositions.push(Math.cos(angle)*(width*.5+.18)*rr,Math.sin(angle)*(width/photo.aspect*.5+.18)*rr,.15+Math.random()*.15);const color=new THREE.Color(k%3?0xffd184:0xe8f0ff);glitterColors.push(color.r,color.g,color.b)}
-  const glitterGeo=new THREE.BufferGeometry();glitterGeo.setAttribute('position',new THREE.Float32BufferAttribute(glitterPositions,3));glitterGeo.setAttribute('color',new THREE.Float32BufferAttribute(glitterColors,3));const glitter=new THREE.Points(glitterGeo,new THREE.PointsMaterial({map:lampTex,size:.06,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));card.add(glitter);card.userData.glitter=glitter;photoCards.push(card);scene.add(card)}
+  const glitterGeo=new THREE.BufferGeometry();glitterGeo.setAttribute('position',new THREE.Float32BufferAttribute(glitterPositions,3));glitterGeo.setAttribute('color',new THREE.Float32BufferAttribute(glitterColors,3));const glitter=new THREE.Points(glitterGeo,new THREE.PointsMaterial({map:lampTex,size:.06,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));card.add(glitter);card.userData.glitter=glitter;memoryDurations.push(photo.video?15:3);photoCards.push(card);scene.add(card)}
  $('start').disabled=false;$('load-status').textContent='Ảnh đã sẵn sàng · Nhạc có thể bật/tắt bằng nút ♪';requestAnimationFrame(animate);
 }catch(error){console.error(error);$('load-status').textContent='Chưa tải được cảnh. Bạn thử tải lại trang nhé.';$('fallback').hidden=false}
 

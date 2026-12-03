@@ -11,11 +11,12 @@ export function sampleStory(t){
 }
 
 
-// Each memory gets a three-second slot; the album finishes after its last item.
-export function sampleCarousel(t,count=7){
- const elapsed=Math.max(0,t-37),slot=Math.min(count-1,Math.floor(elapsed/3));
- const turns=slot+(slot<count-1?ease(2,3,elapsed%3):0);
- const end=37+count*3,flashStart=end+4.4,flashDuration=.28;
+// Images keep three-second slots; videos get fifteen seconds before the next memory.
+export function sampleCarousel(t,durations){
+ const count=durations.length,elapsed=Math.max(0,t-37);let slot=0,slotStart=0;
+ while(slot<count-1&&elapsed>=slotStart+durations[slot]){slotStart+=durations[slot];slot++}
+ const duration=durations[slot],turns=slot+(slot<count-1?ease(duration-1,duration,elapsed-slotStart):0);
+ const end=37+durations.reduce((sum,duration)=>sum+duration,0),flashStart=end+4.4,flashDuration=.28;
  const flash=t>=flashStart&&t<flashStart+flashDuration?Math.sin((t-flashStart)/flashDuration*Math.PI)*.92:0;
  return {turns,activeIndex:slot,frontIndex:Math.min(count-1,Math.round(turns)),end,
   gather:ease(end,end+3.5,t),close:ease(end+3.5,end+4.3,t),box:ease(end-.8,end+.6,t),
