@@ -7,5 +7,6 @@ export function sampleStory(t){
  if(t<10.5){s.y=4.25*ease(9,10.5,t);return s}
  if(t<22.5){const u=(t-10.5)/12,a=u*Math.PI*4;s.x=4*Math.sin(a);s.z=-5.5-2.8*Math.cos(a);s.y=4.25+.75*Math.sin(a)+.35*Math.sin(2*a);s.yaw=.25*Math.cos(a);return s}
  if(t<24.5){const u=ease(22.5,24.5,t);s.y=4.25*(1-u);s.z=-8.3+5.5*u;s.x=.5*Math.sin(u*Math.PI);return s}
- const u=ease(24.5,29,t);s.z=-2.8+8*u;s.scale=.75+.33*u;s.run=t<29?1:0;s.x=t<29?.12*Math.sin((t-24.5)*12):0;s.y=t<29?.075*Math.abs(Math.sin((t-24.5)*12)):0;return s;
+ const u=ease(24.5,29,t);s.z=-2.8+8*u;s.scale=.75+.33*u;s.run=t<29?1:0;s.x=t<29?.12*Math.sin((t-24.5)*12)*(1-ease(28,29,t)):0;s.y=t<29?.075*Math.abs(Math.sin((t-24.5)*12))*(1-ease(28,29,t)):0;return s;
 }
+
